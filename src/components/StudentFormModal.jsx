@@ -334,7 +334,7 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
                     />
                   </div>
                 ))}
-                <div className={cx('flex justify-between px-4 py-2.5 text-sm', planTotal === netFee ? 'bg-emerald-50/60 text-emerald-800' : 'bg-red-50 text-red-700')}>
+                <div className={cx('flex justify-between px-4 py-2.5 text-sm', planTotal === netFee ? 'bg-emerald-50/60 text-emerald-800' : 'bg-brand-50 text-brand-700')}>
                   <span className="font-medium">Total</span>
                   <span className="font-semibold tabular">
                     {money(planTotal)} {planTotal !== netFee && `(should be ${money(netFee)})`}
@@ -343,7 +343,7 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
               </div>
             )}
           </div>
-          {errors.plan && <p className="mt-2 text-xs text-red-600">{errors.plan}</p>}
+          {errors.plan && <p className="mt-2 text-xs text-brand-600">{errors.plan}</p>}
         </section>
 
         <Field label="Notes">

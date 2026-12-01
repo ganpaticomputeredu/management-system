@@ -159,7 +159,7 @@ export default function PaymentModal({ open, onClose, studentId: presetId }) {
               </p>
             </div>
             {!presetId && (
-              <button onClick={() => setStudentId('')} className="text-xs font-medium text-brand-700 hover:underline">
+              <button onClick={() => setStudentId('')} className="text-xs font-medium text-globe-600 hover:underline">
                 Change
               </button>
             )}
@@ -169,7 +169,7 @@ export default function PaymentModal({ open, onClose, studentId: presetId }) {
             {[
               ['Net fee', summary.netFee, 'text-slate-900'],
               ['Paid', summary.paid, 'text-emerald-600'],
-              ['Balance', summary.balance, summary.overdueAmount ? 'text-red-600' : 'text-slate-900'],
+              ['Balance', summary.balance, summary.overdueAmount ? 'text-brand-600' : 'text-slate-900'],
             ].map(([l, v, c]) => (
               <div key={l} className="rounded-lg bg-slate-50 px-2 py-2.5">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{l}</p>

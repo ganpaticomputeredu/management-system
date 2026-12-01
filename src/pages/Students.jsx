@@ -188,7 +188,7 @@ export default function Students() {
                           <span className="text-slate-500">
                             Paid <span className="font-medium text-emerald-700">{money(sm.paid)}</span> of {money(sm.netFee)}
                           </span>
-                          <span className={cx('font-semibold', sm.balance ? (sm.overdueAmount ? 'text-red-600' : 'text-slate-900') : 'text-emerald-600')}>
+                          <span className={cx('font-semibold', sm.balance ? (sm.overdueAmount ? 'text-brand-600' : 'text-slate-900') : 'text-emerald-600')}>
                             {sm.balance ? `${money(sm.balance)} due` : 'Cleared'}
                           </span>
                         </div>

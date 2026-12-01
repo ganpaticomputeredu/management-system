@@ -36,17 +36,16 @@ export default function Receipt() {
         </Button>
       </div>
 
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 print:rounded-none print:shadow-none print:ring-0">
-        <div className="flex items-start justify-between gap-6 border-b-4 border-brand-600 px-8 py-6">
-          <div className="flex items-center gap-3">
-            <div className="grid size-12 place-items-center rounded-lg bg-brand-600 text-xl font-bold text-white">G</div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900">{institute.name}</h1>
-              <p className="max-w-md text-xs text-slate-500">{institute.address}</p>
-              <p className="text-xs text-slate-500">
-                Ph: {institute.phone} · {institute.email}
-              </p>
-            </div>
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 print:rounded-none print:ring-0">
+        <div className="h-1.5 bg-gradient-to-r from-brand-600 via-brand-600 to-saffron-500 print:[-webkit-print-color-adjust:exact]" />
+        <div className="flex flex-col gap-5 border-b border-slate-200 px-8 py-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <img src="/logo.png" alt={institute.name} className="h-auto w-56 print:w-52" />
+            <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-500">{institute.address}</p>
+            <p className="text-xs text-slate-500">
+              Ph: {institute.phone} · {institute.email}
+              {institute.code && ` · Centre code ${institute.code}`}
+            </p>
           </div>
           <div className="text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-700">Fee Receipt</p>

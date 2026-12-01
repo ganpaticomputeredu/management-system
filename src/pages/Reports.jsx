@@ -113,7 +113,7 @@ export default function Reports() {
         <Card>
           <CardHeader title="Pending balance by course" subtitle="All time, active + completed" />
           <div className="p-5">
-            <BarList data={pendingByCourse} format={money} color="bg-red-400" />
+            <BarList data={pendingByCourse} format={money} color="bg-brand-400" />
           </div>
         </Card>
         <Card>

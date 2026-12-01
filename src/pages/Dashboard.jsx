@@ -1,35 +1,24 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, ArrowDownRight, IndianRupee, Wallet, AlertTriangle, Users, UserPlus, Plus, MessageCircle, CalendarClock } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ArrowDownRight, IndianRupee, AlertTriangle, UserPlus, Plus, MessageCircle, CalendarClock } from 'lucide-react';
 import { useData } from '../store/DataContext';
 import { useAuth } from '../store/AuthContext';
 import { money, fmtShortDate, todayISO, daysBetween } from '../lib/format';
 import { reminderMessage, whatsappLink } from '../lib/fees';
-import { Avatar, Button, Card, CardHeader, EmptyState, StatusBadge, cx } from '../components/ui';
+import { Avatar, Button, Card, CardHeader, CountUp, EmptyState, StatusBadge, cx } from '../components/ui';
 import { ColumnChart, Donut } from '../components/Charts';
 import PaymentModal from '../components/PaymentModal';
 import StudentFormModal from '../components/StudentFormModal';
 
 const monthKey = (iso) => iso.slice(0, 7);
 
-function Stat({ label, value, icon: Icon, tone, foot }) {
-  const tones = {
-    brand: 'bg-brand-50 text-brand-600',
-    green: 'bg-emerald-50 text-emerald-600',
-    red: 'bg-red-50 text-red-600',
-    blue: 'bg-sky-50 text-sky-600',
-  };
+function Stat({ label, value, foot, valueClass }) {
   return (
-    <Card className="p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
-        <div className={cx('grid size-8 shrink-0 place-items-center rounded-lg sm:size-9', tones[tone])}>
-          <Icon className="size-4 sm:size-[18px]" />
-        </div>
-      </div>
-      <p className="mt-1 text-lg font-semibold tracking-tight tabular text-slate-900 sm:mt-2 sm:text-2xl">{value}</p>
-      <div className="mt-1 text-[11px] leading-snug text-slate-500 sm:text-xs">{foot}</div>
-    </Card>
+    <div className="bg-white px-4 py-4 sm:px-5">
+      <p className="eyebrow">{label}</p>
+      <p className={cx('mt-1.5 text-xl font-semibold tabular text-slate-900 sm:text-[26px] sm:leading-8', valueClass)}>{value}</p>
+      <div className="mt-1 text-xs text-slate-500">{foot}</div>
+    </div>
   );
 }
 
@@ -76,7 +65,7 @@ export default function Dashboard() {
   }, [payments, today]);
 
   const modes = useMemo(() => {
-    const colors = { Cash: '#f97316', UPI: '#8b5cf6', 'Bank Transfer': '#0ea5e9', Cheque: '#f59e0b' };
+    const colors = { Cash: '#e2711f', UPI: '#2a6fc2', 'Bank Transfer': '#5b5651', Cheque: '#c4271d' };
     const by = {};
     payments.forEach((p) => (by[p.mode] = (by[p.mode] || 0) + p.amount));
     return Object.entries(by)
@@ -100,64 +89,61 @@ export default function Dashboard() {
   }, [students, summaries, today]);
 
   const recent = [...payments].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 6);
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const monthName = new Date().toLocaleDateString('en-IN', { month: 'long' });
 
   return (
-    <div className="animate-in space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="stagger space-y-6">
+      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm text-slate-500">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{greet}, {user?.name?.split(' ')[0] || 'Sir'} Ji</h1>
+          <h1 className="text-xl font-semibold text-slate-900 sm:text-[22px]">Dashboard</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            {user?.name && <span className="hidden sm:inline"> · {user.name}</span>}
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <Button variant="secondary" icon={UserPlus} onClick={() => setAdmitOpen(true)}>
-            New admission
-          </Button>
-          <Button icon={Plus} onClick={() => setPayFor('')}>
-            Collect fee
-          </Button>
-        </div>
+        <Button variant="secondary" icon={UserPlus} onClick={() => setAdmitOpen(true)} className="max-sm:w-full">
+          New admission
+        </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {/* Summary strip */}
+      <Card className="grid grid-cols-2 gap-px overflow-hidden bg-slate-200 xl:grid-cols-4">
         <Stat
-          label="Collected this month"
-          value={money(stats.collectedThis)}
-          icon={IndianRupee}
-          tone="green"
+          label={`Received in ${monthName}`}
+          value={<CountUp value={stats.collectedThis} format={money} />}
           foot={
-            change == null ? (
-              `${money(stats.collectedToday)} today`
-            ) : (
-              <span className="flex items-center gap-1">
-                <span className={cx('inline-flex items-center font-medium', change >= 0 ? 'text-emerald-600' : 'text-red-600')}>
+            <>
+              {money(stats.collectedToday)} today
+              {change != null && stats.collectedThis > 0 && (
+                <span className={cx('ml-1.5 inline-flex items-center font-medium', change >= 0 ? 'text-emerald-700' : 'text-brand-700')}>
                   {change >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
                   {Math.abs(change)}%
                 </span>
-                vs last month<span className="hidden sm:inline"> · {money(stats.collectedToday)} today</span>
-              </span>
+              )}
+            </>
+          }
+        />
+        <Stat label="Balance to receive" value={<CountUp value={stats.outstanding} format={money} />} foot="From all enrolled students" />
+        <Stat
+          label="Overdue"
+          value={<CountUp value={stats.overdue} format={money} />}
+          valueClass={stats.overdue ? 'text-brand-700' : undefined}
+          foot={
+            stats.overdueStudents.length ? (
+              <Link to="/dues" className="font-medium text-brand-700 hover:underline">
+                {stats.overdueStudents.length} {stats.overdueStudents.length === 1 ? 'student' : 'students'} late →
+              </Link>
+            ) : (
+              'Nobody is late'
             )
           }
         />
-        <Stat label="Total outstanding" value={money(stats.outstanding)} icon={Wallet} tone="brand" foot="Balance yet to be received" />
-        <Stat
-          label="Overdue fees"
-          value={money(stats.overdue)}
-          icon={AlertTriangle}
-          tone="red"
-          foot={
-            <Link to="/dues" className="font-medium text-red-600 hover:underline">
-              {stats.overdueStudents.length} students late →
-            </Link>
-          }
-        />
-        <Stat label="Active students" value={stats.active.length} icon={Users} tone="blue" foot={`${stats.newThisMonth} new admissions this month`} />
-      </div>
+        <Stat label="Active students" value={<CountUp value={stats.active.length} />} foot={`${stats.newThisMonth} admitted in ${monthName}`} />
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Fee collection" subtitle="Last 6 months" action={<Link to="/reports" className="text-xs font-medium text-brand-700 hover:underline">View reports</Link>} />
+          <CardHeader title="Fee collection" subtitle="Last 6 months" action={<Link to="/reports" className="text-xs font-medium text-globe-600 hover:underline">View reports</Link>} />
           <div className="p-5 pt-8">
             <ColumnChart data={monthly} height={220} />
           </div>
@@ -184,13 +170,13 @@ export default function Dashboard() {
             title="Overdue — follow up"
             subtitle="Students who missed an installment date"
             action={
-              <Link to="/dues" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+              <Link to="/dues" className="inline-flex items-center gap-1 text-xs font-medium text-globe-600 hover:underline">
                 All dues <ArrowRight className="size-3" />
               </Link>
             }
           />
           {overdueList.length === 0 ? (
-            <EmptyState icon={AlertTriangle} title="No overdue fees" text="Everyone is up to date. 🎉" />
+            <EmptyState icon={AlertTriangle} title="No overdue fees" text="All installments are paid on time." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {overdueList.map((s) => {
@@ -204,7 +190,7 @@ export default function Dashboard() {
                         {courseById[s.courseId]?.name} · {sm.overdueDays} days late
                       </p>
                     </Link>
-                    <span className="text-sm font-semibold tabular text-red-600">{money(sm.overdueAmount)}</span>
+                    <span className="text-sm font-semibold tabular text-brand-600">{money(sm.overdueAmount)}</span>
                     <a href={whatsappLink(s.phone, reminderMessage(s, sm, institute))} target="_blank" rel="noreferrer" title="Send WhatsApp reminder" className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50">
                       <MessageCircle className="size-4" />
                     </a>
@@ -251,7 +237,7 @@ export default function Dashboard() {
         <CardHeader
           title="Recent payments"
           action={
-            <Link to="/fees" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+            <Link to="/fees" className="inline-flex items-center gap-1 text-xs font-medium text-globe-600 hover:underline">
               View all <ArrowRight className="size-3" />
             </Link>
           }

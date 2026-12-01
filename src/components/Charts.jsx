@@ -20,14 +20,14 @@ export function ColumnChart({ data, height = 200 }) {
           ))}
         </div>
         <div className={cx('relative flex items-end sm:gap-4', data.length > 8 ? 'gap-1' : 'gap-2')} style={{ height: height - 24 }}>
-          {data.map((d) => (
+          {data.map((d, i) => (
             <div key={d.label} className="group relative flex h-full flex-1 flex-col justify-end">
-              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white group-hover:block">
+              <div className="pointer-events-none absolute -top-8 left-1/2 z-10 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-xs font-medium text-white opacity-0 transition duration-150 group-hover:translate-y-0 group-hover:opacity-100">
                 {money(d.value)}
               </div>
               <div
-                className={cx('mx-auto w-full max-w-12 rounded-t-md transition-all', d.highlight ? 'bg-brand-500' : 'bg-brand-200 group-hover:bg-brand-300')}
-                style={{ height: `${(d.value / nice) * 100}%`, minHeight: d.value ? 3 : 0 }}
+                className={cx('anim-grow-y mx-auto w-full max-w-12 rounded-t-[3px] transition-colors duration-150', d.highlight ? 'bg-saffron-500' : 'bg-saffron-200 group-hover:bg-saffron-300')}
+                style={{ height: `${(d.value / nice) * 100}%`, minHeight: d.value ? 3 : 0, animationDelay: `${i * 45}ms` }}
               />
             </div>
           ))}
@@ -52,7 +52,7 @@ export function ColumnChart({ data, height = 200 }) {
 }
 
 /** Horizontal bars with labels. data: [{ label, value, sub? }] */
-export function BarList({ data, format = (v) => v, color = 'bg-brand-500' }) {
+export function BarList({ data, format = (v) => v, color = 'bg-saffron-500' }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <div className="space-y-3">

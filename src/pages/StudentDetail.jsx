@@ -113,7 +113,7 @@ export default function StudentDetail() {
                   ['Course fee', money(s.totalFee), 'text-slate-900', s.discount ? `− ${money(s.discount)} discount${s.discountType === 'percent' ? ` (${s.discountValue}%)` : ''}` : 'No discount'],
                   ['Net payable', money(sm.netFee), 'text-slate-900', `${s.installments.length} installment${s.installments.length > 1 ? 's' : ''}`],
                   ['Paid', money(sm.paid), 'text-emerald-600', `${sm.payments.length} payment${sm.payments.length === 1 ? '' : 's'}`],
-                  ['Balance', money(sm.balance), sm.overdueAmount ? 'text-red-600' : 'text-slate-900', sm.overdueAmount ? `${money(sm.overdueAmount)} overdue` : sm.balance ? 'On track' : 'Fully paid'],
+                  ['Balance', money(sm.balance), sm.overdueAmount ? 'text-brand-600' : 'text-slate-900', sm.overdueAmount ? `${money(sm.overdueAmount)} overdue` : sm.balance ? 'On track' : 'Fully paid'],
                 ].map(([l, v, c, foot]) => (
                   <div key={l}>
                     <p className="text-xs font-medium text-slate-500">{l}</p>
@@ -137,7 +137,7 @@ export default function StudentDetail() {
             <CardHeader title="Installment schedule" subtitle="Payments are adjusted against the earliest installment first" />
             <MobileList>
               {sm.installments.map((i) => (
-                <li key={i.no} className={cx('flex items-center gap-3 px-4 py-3', i.overdue && 'bg-red-50/50')}>
+                <li key={i.no} className={cx('flex items-center gap-3 px-4 py-3', i.overdue && 'bg-brand-50/50')}>
                   <div className={cx('grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold', i.remaining ? 'bg-slate-100 text-slate-600' : 'bg-emerald-100 text-emerald-700')}>{i.no}</div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold tabular text-slate-900">{money(i.amount)}</p>
@@ -168,7 +168,7 @@ export default function StudentDetail() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {sm.installments.map((i) => (
-                    <tr key={i.no} className={i.overdue ? 'bg-red-50/40' : ''}>
+                    <tr key={i.no} className={i.overdue ? 'bg-brand-50/40' : ''}>
                       <Td className="text-slate-500">{i.no}</Td>
                       <Td>{fmtDate(i.dueDate)}</Td>
                       <Td className="text-right tabular">{money(i.amount)}</Td>
@@ -207,7 +207,7 @@ export default function StudentDetail() {
                     <Link to={`/receipt/${p.id}`} target="_blank" aria-label="Print receipt" className="rounded-md p-2 text-slate-400 active:bg-slate-100">
                       <Printer className="size-4" />
                     </Link>
-                    <button onClick={() => removePayment(p)} aria-label="Delete payment" className="-mr-2 rounded-md p-2 text-slate-300 active:bg-red-50 active:text-red-600">
+                    <button onClick={() => removePayment(p)} aria-label="Delete payment" className="-mr-2 rounded-md p-2 text-slate-300 active:bg-brand-50 active:text-brand-600">
                       <Trash2 className="size-4" />
                     </button>
                   </li>
@@ -240,7 +240,7 @@ export default function StudentDetail() {
                             <Link to={`/receipt/${p.id}`} target="_blank" title="Print receipt" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
                               <Printer className="size-4" />
                             </Link>
-                            <button onClick={() => removePayment(p)} title="Delete payment" className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600">
+                            <button onClick={() => removePayment(p)} title="Delete payment" className="rounded-md p-1.5 text-slate-400 hover:bg-brand-50 hover:text-brand-600">
                               <Trash2 className="size-4" />
                             </button>
                           </div>
@@ -297,7 +297,7 @@ export default function StudentDetail() {
               <p className="whitespace-pre-wrap text-sm text-slate-700">{s.notes}</p>
             </Card>
           )}
-          <button onClick={removeStudent} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-red-600">
+          <button onClick={removeStudent} className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-brand-600">
             <Trash2 className="size-3.5" /> Delete this student
           </button>
         </div>

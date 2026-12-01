@@ -74,11 +74,11 @@ export default function Dues() {
               onClick={() => setTab(v.value)}
               className={cx(
                 'rounded-xl border bg-white p-3 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition sm:p-5',
-                on ? (v.danger ? 'border-red-300 ring-2 ring-red-500/20' : 'border-brand-300 ring-2 ring-brand-500/20') : 'border-slate-200 hover:border-slate-300',
+                on ? (v.danger ? 'border-brand-300 ring-2 ring-brand-500/20' : 'border-brand-300 ring-2 ring-brand-500/20') : 'border-slate-200 hover:border-slate-300',
               )}
             >
-              <p className={cx('text-xs font-medium sm:text-sm', v.danger ? 'text-red-600' : 'text-slate-500')}>{v.label}</p>
-              <p className={cx('mt-1 text-sm font-semibold tabular sm:text-2xl', v.danger ? 'text-red-700' : 'text-slate-900')}>{money(v.amount)}</p>
+              <p className={cx('text-xs font-medium sm:text-sm', v.danger ? 'text-brand-600' : 'text-slate-500')}>{v.label}</p>
+              <p className={cx('mt-1 text-sm font-semibold tabular sm:text-2xl', v.danger ? 'text-brand-700' : 'text-slate-900')}>{money(v.amount)}</p>
               <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">{v.count} {v.count === 1 ? 'student' : 'students'}</p>
             </button>
           );
@@ -109,7 +109,7 @@ export default function Dues() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <p className="truncate text-[15px] font-semibold text-slate-900">{s.name}</p>
-                          <p className={cx('shrink-0 text-[15px] font-semibold tabular', sm.overdueAmount ? 'text-red-600' : 'text-slate-900')}>
+                          <p className={cx('shrink-0 text-[15px] font-semibold tabular', sm.overdueAmount ? 'text-brand-600' : 'text-slate-900')}>
                             {money(sm.overdueAmount || n?.remaining || sm.balance)}
                           </p>
                         </div>
@@ -184,7 +184,7 @@ export default function Dues() {
                             </div>
                           )}
                         </Td>
-                        <Td className={cx('text-right font-semibold tabular', sm.overdueAmount ? 'text-red-600' : 'text-slate-300')}>{sm.overdueAmount ? money(sm.overdueAmount) : '—'}</Td>
+                        <Td className={cx('text-right font-semibold tabular', sm.overdueAmount ? 'text-brand-600' : 'text-slate-300')}>{sm.overdueAmount ? money(sm.overdueAmount) : '—'}</Td>
                         <Td className="text-right font-medium tabular text-slate-900">{money(sm.balance)}</Td>
                         <Td className="hidden text-slate-500 2xl:table-cell">{sm.lastPayment ? fmtDate(sm.lastPayment.date) : 'Never'}</Td>
                         <Td>
