@@ -68,6 +68,11 @@ const SCHEMA = [
      created_at timestamptz not null default now()
    )`,
   `create index if not exists payments_student_idx on payments(student_id)`,
+  `create table if not exists login_attempts (
+     ip text not null,
+     at timestamptz not null default now()
+   )`,
+  `create index if not exists login_attempts_ip_at_idx on login_attempts(ip, at)`,
   `create sequence if not exists student_no start 1001`,
   `create sequence if not exists payment_no start 1`,
 ];

@@ -6,8 +6,16 @@ import { fmtDate, money } from '../lib/format';
 import { Avatar, Button, Card, EmptyState, Input, MobileFilterBar, MobileList, PageHeader, ProgressBar, Select, StatusBadge, Tabs, Td, Th, cx } from '../components/ui';
 import StudentFormModal from '../components/StudentFormModal';
 
+// Text that starts with = + - @ (or tab/CR) would run as a formula when opened in Excel
+// ("CSV injection"), so it is prefixed with an apostrophe. Real numbers are left as numbers.
+const csvCell = (v) => {
+  let s = String(v ?? '');
+  if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+};
+
 export function downloadCSV(filename, rows) {
-  const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
   a.click();

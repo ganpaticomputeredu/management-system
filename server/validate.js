@@ -3,10 +3,12 @@ import { HttpError } from './http.js';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (v) => typeof v === 'string' && ISO.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z'));
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
+export const MAX_MONEY = 10_000_000; // ₹1 crore — far above any real fee; keeps values inside Postgres int range
 const int = (v) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.round(n) : NaN;
 };
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const bad = (msg) => {
   throw new HttpError(400, msg);
 };
@@ -15,7 +17,8 @@ export const STATUSES = ['Active', 'Completed', 'Dropped'];
 export const MODES = ['Cash', 'UPI', 'Bank Transfer', 'Cheque'];
 
 /** Validates and normalises a student coming from the app. */
-export function cleanStudent(b) {
+export function cleanStudent(input) {
+  const b = obj(input);
   const s = {
     name: str(b.name, 100),
     fatherName: str(b.fatherName, 100),
@@ -31,7 +34,7 @@ export function cleanStudent(b) {
     totalFee: int(b.totalFee),
     discount: int(b.discount || 0),
     discountType: b.discountType === 'percent' ? 'percent' : 'amount',
-    discountValue: Number(b.discountValue) || 0,
+    discountValue: Math.min(100000, Math.max(0, Number(b.discountValue) || 0)),
     notes: str(b.notes, 1000),
     installments: Array.isArray(b.installments) ? b.installments : [],
   };
@@ -40,14 +43,15 @@ export function cleanStudent(b) {
   if (!s.courseId) bad('Select a course');
   if (!isDate(s.admissionDate)) bad('Admission date is invalid');
   if (s.dob && !isDate(s.dob)) bad('Date of birth is invalid');
-  if (!(s.totalFee >= 0)) bad('Course fee is invalid');
+  if (!(s.totalFee >= 0 && s.totalFee <= MAX_MONEY)) bad('Course fee is invalid');
   if (!(s.discount >= 0) || s.discount > s.totalFee) bad('Discount cannot be more than the fee');
   if (s.discountType === 'percent' && (s.discountValue < 0 || s.discountValue > 100)) bad('Discount percent must be 0–100');
   if (s.installments.length < 1 || s.installments.length > 24) bad('Fee plan must have 1–24 installments');
   s.installments = s.installments.map((i, k) => {
-    const inst = { no: k + 1, dueDate: str(i.dueDate, 10), amount: int(i.amount) };
+    const it = obj(i);
+    const inst = { no: k + 1, dueDate: str(it.dueDate, 10), amount: int(it.amount) };
     if (!isDate(inst.dueDate)) bad(`Installment ${k + 1}: due date is invalid`);
-    if (!(inst.amount >= 0)) bad(`Installment ${k + 1}: amount is invalid`);
+    if (!(inst.amount >= 0 && inst.amount <= MAX_MONEY)) bad(`Installment ${k + 1}: amount is invalid`);
     return inst;
   });
   const planTotal = s.installments.reduce((t, i) => t + i.amount, 0);
@@ -55,7 +59,8 @@ export function cleanStudent(b) {
   return s;
 }
 
-export function cleanPayment(b) {
+export function cleanPayment(input) {
+  const b = obj(input);
   const p = {
     studentId: str(b.studentId, 40),
     amount: int(b.amount),
@@ -65,12 +70,14 @@ export function cleanPayment(b) {
   };
   if (!p.studentId) bad('Select a student');
   if (!(p.amount > 0)) bad('Enter an amount');
+  if (p.amount > MAX_MONEY) bad('Amount is too large');
   if (!isDate(p.date)) bad('Payment date is invalid');
   if (!p.mode) bad('Select a payment mode');
   return p;
 }
 
-export function cleanCourse(b) {
+export function cleanCourse(input) {
+  const b = obj(input);
   const c = {
     id: str(b.id, 60)
       .toLowerCase()
@@ -85,13 +92,14 @@ export function cleanCourse(b) {
   };
   if (!c.name) bad('Course name is required');
   if (!c.id) c.id = c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  if (!(c.fee >= 0)) bad('Fee is invalid');
-  if (!(c.durationMonths >= 0)) bad('Duration is invalid');
+  if (!(c.fee >= 0 && c.fee <= MAX_MONEY)) bad('Fee is invalid');
+  if (!(c.durationMonths >= 0 && c.durationMonths <= 120)) bad('Duration is invalid');
   return c;
 }
 
 const INSTITUTE_KEYS = ['name', 'shortName', 'code', 'address', 'phone', 'email', 'website', 'receiptPrefix'];
-export function cleanInstitute(b) {
+export function cleanInstitute(input) {
+  const b = obj(input);
   const out = {};
   for (const k of INSTITUTE_KEYS) if (b[k] !== undefined) out[k] = str(b[k], 300);
   if (out.name === '') bad('Institute name is required');

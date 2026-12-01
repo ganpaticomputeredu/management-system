@@ -128,6 +128,7 @@ export async function importAll(body, { mode } = {}) {
   const students = Array.isArray(body.students) ? body.students : [];
   const payments = Array.isArray(body.payments) ? body.payments : [];
   const courses = Array.isArray(body.courses) ? body.courses : [];
+  if (students.length > 5000 || payments.length > 50000 || courses.length > 200) throw new HttpError(413, 'Backup file is too large');
 
   const [{ n }] = await query(`select count(*)::int as n from students`);
   if (n > 0 && !replace && !merge) throw new HttpError(409, `The database already has ${n} students. Choose "replace" or "merge".`);

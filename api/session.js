@@ -1,10 +1,12 @@
-import { authConfigured, checkCredentials, clearSessionCookie, createSessionCookie, readSession } from '../server/auth.js';
+import { authConfigured, checkCredentials, clearSessionCookie, clientIp, createSessionCookie, currentUser, readSession } from '../server/auth.js';
+import { ensureSchema } from '../server/db.js';
 import { HttpError, readJson, route, send } from '../server/http.js';
+import { clearAttempts, recordAttemptOrBlock } from '../server/ratelimit.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// GET  /api/session  → who is signed in
-// POST /api/session  → sign in   { username, password }
+// GET    /api/session → who is signed in
+// POST   /api/session → sign in { username, password }  (rate-limited)
 // DELETE /api/session → sign out
 export default route(
   {
@@ -12,11 +14,15 @@ export default route(
     POST: async (req, res) => {
       if (!authConfigured()) throw new HttpError(503, 'Login is not set up yet: add ADMIN_PASSWORD in Vercel → Settings → Environment Variables, then redeploy.');
       const { username, password } = await readJson(req);
+      await ensureSchema();
+      const ip = clientIp(req);
+      await recordAttemptOrBlock(ip); // throws 429 when over the limit (password is not even checked)
       if (!checkCredentials(username, password)) {
-        await wait(700); // slow down password guessing
+        await wait(400);
         throw new HttpError(401, 'Wrong username or password');
       }
-      send(res, 200, { user: { username: String(username).trim().toLowerCase(), name: process.env.ADMIN_NAME || 'Shailendra Gupta' } }, { 'Set-Cookie': createSessionCookie(req) });
+      await clearAttempts(ip);
+      send(res, 200, { user: currentUser() }, { 'Set-Cookie': createSessionCookie(req) });
     },
     DELETE: (req, res) => send(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie(req) }),
   },
