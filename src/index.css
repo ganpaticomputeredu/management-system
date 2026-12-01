@@ -69,6 +69,7 @@
 @keyframes gce-drawer { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes gce-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes gce-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes gce-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 @keyframes gce-toast { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 @utility animate-in { animation: gce-enter 260ms var(--ease-standard) both; }

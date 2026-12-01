@@ -1,111 +1,127 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
-import seedCourses from '../data/courses.json';
-import seedStudents from '../data/students.json';
-import seedPayments from '../data/payments.json';
-import seedInstitute from '../data/institute.json';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { DEFAULT_INSTITUTE } from '../../shared/defaults.js';
 import { feeSummary } from '../lib/fees';
+import { api } from '../lib/api';
+import { useAuth } from './AuthContext';
 
 /**
- * Data layer.
- * Today: starts from /src/data/*.json (real course list, no students yet) and is kept in
- * localStorage so changes survive a refresh.
- * Later: swap the bodies of these actions for Neon (Postgres) API calls — the pages only use
- * the values and actions exposed by useData(), so nothing else needs to change.
+ * Data layer — everything is stored in the Neon (Postgres) database through /api/*.
+ * Pages only use the values and async actions exposed by useData().
  */
-// v2: bumped so browsers that still hold the old demo data start clean.
-const STORAGE_KEY = 'gce-data-v2';
 const DataContext = createContext(null);
+const EMPTY = { institute: DEFAULT_INSTITUTE, courses: [], students: [], payments: [] };
 
-const seed = () => ({
-  institute: seedInstitute,
-  courses: seedCourses,
-  students: seedStudents,
-  payments: seedPayments,
-});
-
-function load() {
+/** Data saved in this browser by the earlier (pre-database) version of the app, if any. */
+export const LEGACY_KEY = 'gce-data-v2';
+export function readLegacyData() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const d = JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null');
+    return d && Array.isArray(d.students) && d.students.length ? d : null;
   } catch {
-    /* ignore */
+    return null;
   }
-  return seed();
 }
 
 export function DataProvider({ children }) {
-  const [data, setData] = useState(load);
+  const { user, sessionExpired } = useAuth();
+  const [data, setData] = useState(EMPTY);
+  const [status, setStatus] = useState('idle'); // idle | loading | ready | error
+  const [error, setError] = useState('');
+
+  // Wrap API calls so an expired session sends the user back to the login page
+  const call = useCallback(
+    async (...args) => {
+      try {
+        return await api(...args);
+      } catch (e) {
+        if (e.status === 401) sessionExpired();
+        throw e;
+      }
+    },
+    [sessionExpired],
+  );
+
+  const reload = useCallback(async () => {
+    setStatus((s) => (s === 'ready' ? 'ready' : 'loading'));
+    try {
+      setData(await call('data'));
+      setStatus('ready');
+      setError('');
+    } catch (e) {
+      setError(e.message);
+      setStatus('error');
+    }
+  }, [call]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      /* ignore */
+    if (user) reload();
+    else {
+      setData(EMPTY);
+      setStatus('idle');
     }
-  }, [data]);
+  }, [user, reload]);
 
-  const nextStudentId = () => {
-    const max = data.students.reduce((m, s) => Math.max(m, parseInt(s.id.replace(/\D/g, ''), 10) || 0), 1000);
-    return `GCE${max + 1}`;
-  };
+  /* ---------- Actions (all async; they throw with a readable message on failure) ---------- */
+  const addStudent = useCallback(async (student) => {
+    const saved = await call('students', { method: 'POST', body: student });
+    setData((d) => ({ ...d, students: [...d.students, saved] }));
+    return saved.id;
+  }, [call]);
 
-  const addStudent = useCallback((student) => {
-    const id = nextStudentId();
-    setData((d) => ({ ...d, students: [...d.students, { ...student, id }] }));
-    return id;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.students]);
+  const updateStudent = useCallback(async (id, patch) => {
+    const saved = await call(`students?id=${encodeURIComponent(id)}`, { method: 'PUT', body: patch });
+    setData((d) => ({ ...d, students: d.students.map((s) => (s.id === id ? saved : s)) }));
+    return saved;
+  }, [call]);
 
-  const updateStudent = useCallback((id, patch) => {
-    setData((d) => ({ ...d, students: d.students.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
-  }, []);
+  const deleteStudent = useCallback(async (id) => {
+    await call(`students?id=${encodeURIComponent(id)}`, { method: 'DELETE', body: {} });
+    setData((d) => ({ ...d, students: d.students.filter((s) => s.id !== id), payments: d.payments.filter((p) => p.studentId !== id) }));
+  }, [call]);
 
-  const deleteStudent = useCallback((id) => {
-    setData((d) => ({
-      ...d,
-      students: d.students.filter((s) => s.id !== id),
-      payments: d.payments.filter((p) => p.studentId !== id),
-    }));
-  }, []);
+  const addPayment = useCallback(async (payment) => {
+    const saved = await call('payments', { method: 'POST', body: payment });
+    setData((d) => ({ ...d, payments: [...d.payments, saved] }));
+    return saved;
+  }, [call]);
 
-  const addPayment = useCallback((payment) => {
-    const n = data.payments.reduce((m, p) => Math.max(m, parseInt(p.id.replace(/\D/g, ''), 10) || 0), 0) + 1;
-    const record = {
-      id: `P${String(n).padStart(4, '0')}`,
-      receiptNo: `${data.institute.receiptPrefix}${String(n).padStart(4, '0')}`,
-      ...payment,
-    };
-    setData((d) => ({ ...d, payments: [...d.payments, record] }));
-    return record;
-  }, [data.payments, data.institute.receiptPrefix]);
-
-  const deletePayment = useCallback((id) => {
+  const deletePayment = useCallback(async (id) => {
+    await call(`payments?id=${encodeURIComponent(id)}`, { method: 'DELETE', body: {} });
     setData((d) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }));
-  }, []);
+  }, [call]);
 
-  const saveCourse = useCallback((course) => {
+  const saveCourse = useCallback(async (course) => {
+    const saved = await call('courses', { method: 'PUT', body: course });
     setData((d) => {
-      const exists = d.courses.some((c) => c.id === course.id);
-      return { ...d, courses: exists ? d.courses.map((c) => (c.id === course.id ? course : c)) : [...d.courses, course] };
+      const exists = d.courses.some((c) => c.id === saved.id);
+      return { ...d, courses: exists ? d.courses.map((c) => (c.id === saved.id ? saved : c)) : [...d.courses, saved] };
     });
-  }, []);
+    return saved;
+  }, [call]);
 
-  const updateInstitute = useCallback((patch) => {
-    setData((d) => ({ ...d, institute: { ...d.institute, ...patch } }));
-  }, []);
+  const updateInstitute = useCallback(async (patch) => {
+    const saved = await call('institute', { method: 'PUT', body: patch });
+    setData((d) => ({ ...d, institute: saved }));
+    return saved;
+  }, [call]);
 
-  const resetDemo = useCallback(() => setData(seed()), []);
+  /** mode: undefined (empty database only) | 'replace' (restore backup) | 'merge' (add records) */
+  const importData = useCallback(async (payload, { mode } = {}) => {
+    const r = await call('import', { method: 'POST', body: { data: payload, mode } });
+    await reload();
+    return r;
+  }, [call, reload]);
 
-  // Derived data used across pages
+  /* ---------- Derived data ---------- */
   const courseById = useMemo(() => Object.fromEntries(data.courses.map((c) => [c.id, c])), [data.courses]);
   const studentById = useMemo(() => Object.fromEntries(data.students.map((s) => [s.id, s])), [data.students]);
-  const summaries = useMemo(
-    () => Object.fromEntries(data.students.map((s) => [s.id, feeSummary(s, data.payments)])),
-    [data.students, data.payments],
-  );
+  const summaries = useMemo(() => Object.fromEntries(data.students.map((s) => [s.id, feeSummary(s, data.payments)])), [data.students, data.payments]);
 
   const value = {
     ...data,
+    status,
+    error,
+    reload,
     courseById,
     studentById,
     summaries,
@@ -116,7 +132,7 @@ export function DataProvider({ children }) {
     deletePayment,
     saveCourse,
     updateInstitute,
-    resetDemo,
+    importData,
     exportData: () => data,
   };
 

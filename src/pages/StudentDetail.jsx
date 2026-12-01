@@ -39,18 +39,26 @@ export default function StudentDetail() {
   const sm = summaries[s.id];
   const course = courseById[s.courseId];
 
-  const removePayment = (p) => {
-    if (confirm(`Delete payment ${p.receiptNo} of ${money(p.amount)}? This cannot be undone.`)) {
-      deletePayment(p.id);
-      toast('Payment deleted');
+  const attempt = async (fn, okMsg) => {
+    try {
+      await fn();
+      toast(okMsg);
+      return true;
+    } catch (e) {
+      toast(e.message, 'error');
+      return false;
     }
   };
 
-  const removeStudent = () => {
+  const removePayment = (p) => {
+    if (confirm(`Delete payment ${p.receiptNo} of ${money(p.amount)}? This cannot be undone.`)) {
+      attempt(() => deletePayment(p.id), 'Payment deleted');
+    }
+  };
+
+  const removeStudent = async () => {
     if (confirm(`Delete ${s.name} and all their payment records? This cannot be undone.`)) {
-      deleteStudent(s.id);
-      toast('Student deleted');
-      navigate('/students');
+      if (await attempt(() => deleteStudent(s.id), 'Student deleted')) navigate('/students');
     }
   };
 
@@ -281,10 +289,7 @@ export default function StudentDetail() {
                   size="sm"
                   variant="secondary"
                   className="w-full"
-                  onClick={() => {
-                    updateStudent(s.id, { status: 'Completed' });
-                    toast('Marked as completed');
-                  }}
+                  onClick={() => attempt(() => updateStudent(s.id, { status: 'Completed' }), 'Marked as completed')}
                 >
                   Mark course completed
                 </Button>

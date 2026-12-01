@@ -110,8 +110,9 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
     return Object.keys(e).length === 0;
   };
 
-  const save = () => {
-    if (!validate()) return;
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (busy || !validate()) return;
     const payload = {
       ...f,
       name: f.name.trim(),
@@ -121,16 +122,23 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
       discountValue: Number(discValue) || 0,
       installments: plan.map((i, k) => ({ no: k + 1, dueDate: i.dueDate, amount: Number(i.amount) })),
     };
-    if (editing) {
-      updateStudent(student.id, payload);
-      toast('Student details updated');
-      onSaved?.(student.id);
-    } else {
-      const id = addStudent(payload);
-      toast(`${payload.name} admitted (${id})`);
-      onSaved?.(id);
+    setBusy(true);
+    try {
+      if (editing) {
+        await updateStudent(student.id, payload);
+        toast('Student details updated');
+        onSaved?.(student.id);
+      } else {
+        const id = await addStudent(payload);
+        toast(`${payload.name} admitted (${id})`);
+        onSaved?.(id);
+      }
+      onClose();
+    } catch (e) {
+      setErrors({ form: e.message });
+    } finally {
+      setBusy(false);
     }
-    onClose();
   };
 
   return (
@@ -142,10 +150,13 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
       subtitle={editing ? `${student.id} · ${student.name}` : 'Add student details, course and fee plan'}
       footer={
         <>
+          {errors.form && <p className="mr-auto self-center text-xs text-brand-700">{errors.form}</p>}
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>{editing ? 'Save changes' : 'Admit student'}</Button>
+          <Button onClick={save} disabled={busy}>
+            {busy ? 'Saving…' : editing ? 'Save changes' : 'Admit student'}
+          </Button>
         </>
       }
     >

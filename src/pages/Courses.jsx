@@ -21,13 +21,21 @@ function CourseModal({ open, onClose, course }) {
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
-  const save = () => {
+  const save = async () => {
+    if (f.busy) return;
     if (!f.name.trim()) return setErr('Course name is required');
     const id = course?.id || f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!course && courses.some((c) => c.id === id)) return setErr('A course with this name already exists');
-    saveCourse({ ...f, id, name: f.name.trim(), fee: Number(f.fee), durationMonths: Number(f.durationMonths) });
-    toast(course ? 'Course updated' : 'Course added');
-    onClose();
+    setF((p) => ({ ...p, busy: true }));
+    try {
+      const { busy, ...rest } = f; // eslint-disable-line no-unused-vars
+      await saveCourse({ ...rest, id, name: f.name.trim(), fee: Number(f.fee), durationMonths: Number(f.durationMonths) });
+      toast(course ? 'Course updated' : 'Course added');
+      onClose();
+    } catch (e) {
+      setErr(e.message);
+      setF((p) => p && { ...p, busy: false });
+    }
   };
 
   return (
@@ -40,7 +48,9 @@ function CourseModal({ open, onClose, course }) {
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={save}>Save course</Button>
+          <Button onClick={save} disabled={f.busy}>
+            {f.busy ? 'Saving…' : 'Save course'}
+          </Button>
         </>
       }
     >

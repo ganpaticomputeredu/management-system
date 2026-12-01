@@ -1,36 +1,42 @@
-﻿import { createContext, useContext, useState } from 'react';
+﻿import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { api } from '../lib/api';
 
 /**
- * Demo auth - any non-empty password works for user "admin".
- * Replace with Supabase Auth (supabase.auth.signInWithPassword) later.
+ * Real login backed by /api/session (signed, HttpOnly cookie).
+ * The password is checked on the server against ADMIN_PASSWORD.
  */
 const AuthCtx = createContext(null);
-const KEY = 'gce-session';
-const ADMIN = { name: 'Shailendra Gupta', username: 'admin' };
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      return localStorage.getItem(KEY) ? ADMIN : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [configured, setConfigured] = useState(true);
 
-  const login = (username, password) => {
-    if (username.trim().toLowerCase() !== 'admin' || !password) return false;
-    const u = ADMIN;
-    localStorage.setItem(KEY, JSON.stringify(u));
-    setUser(u);
-    return true;
-  };
+  useEffect(() => {
+    api('session')
+      .then((r) => {
+        setUser(r.user);
+        setConfigured(r.configured);
+      })
+      .catch(() => setUser(null))
+      .finally(() => setChecking(false));
+  }, []);
 
-  const logout = () => {
-    localStorage.removeItem(KEY);
+  const login = useCallback(async (username, password) => {
+    const r = await api('session', { method: 'POST', body: { username, password } });
+    setUser(r.user);
+    return r.user;
+  }, []);
+
+  const logout = useCallback(async () => {
+    await api('session', { method: 'DELETE', body: {} }).catch(() => {});
     setUser(null);
-  };
+  }, []);
 
-  return <AuthCtx.Provider value={{ user, login, logout }}>{children}</AuthCtx.Provider>;
+  // Called when any API request says the session has expired
+  const sessionExpired = useCallback(() => setUser(null), []);
+
+  return <AuthCtx.Provider value={{ user, checking, configured, login, logout, sessionExpired }}>{children}</AuthCtx.Provider>;
 }
 
 export const useAuth = () => useContext(AuthCtx);

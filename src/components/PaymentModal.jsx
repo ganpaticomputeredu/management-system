@@ -53,13 +53,22 @@ export default function PaymentModal({ open, onClose, studentId: presetId }) {
 
   const amt = Number(amount) || 0;
 
-  const save = () => {
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (busy) return;
     if (!student) return setError('Select a student');
     if (amt <= 0) return setError('Enter an amount');
     if (amt > summary.balance) return setError(`Amount is more than the balance of ${money(summary.balance)}`);
-    const rec = addPayment({ studentId: student.id, amount: amt, date, mode, note: note.trim() });
-    setSaved(rec);
-    toast(`${money(amt)} received from ${student.name}`);
+    setBusy(true);
+    try {
+      const rec = await addPayment({ studentId: student.id, amount: amt, date, mode, note: note.trim() });
+      setSaved(rec);
+      toast(`${money(amt)} received from ${student.name}`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (saved) {
@@ -113,8 +122,8 @@ export default function PaymentModal({ open, onClose, studentId: presetId }) {
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="success" onClick={save} disabled={!student}>
-            Save payment{amt > 0 && ` · ${money(amt)}`}
+          <Button variant="success" onClick={save} disabled={!student || busy}>
+            {busy ? 'Saving…' : <>Save payment{amt > 0 && ` · ${money(amt)}`}</>}
           </Button>
         </>
       }
