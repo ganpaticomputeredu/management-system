@@ -62,7 +62,7 @@ export default function Settings() {
       </Card>
 
       <Card>
-        <CardHeader title="Data" subtitle="Currently stored in this browser (demo mode). Will move to Supabase cloud database." />
+        <CardHeader title="Data" subtitle="Currently saved in this browser only. Will move to the Neon cloud database." />
         <div className="divide-y divide-slate-100">
           <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-3">
@@ -80,20 +80,20 @@ export default function Settings() {
             <div className="flex gap-3">
               <RotateCcw className="mt-0.5 size-5 text-slate-400" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Reset demo data</p>
-                <p className="text-sm text-slate-500">Discard all changes and reload the sample data.</p>
+                <p className="text-sm font-medium text-slate-900">Erase all data</p>
+                <p className="text-sm text-slate-500">Delete every student and payment in this browser and restore the default course list. Download a backup first.</p>
               </div>
             </div>
             <Button
               variant="danger"
               onClick={() => {
-                if (confirm('Reset all data to the demo sample? Your changes will be lost.')) {
+                if (confirm('Erase ALL students and payments saved in this browser? This cannot be undone.')) {
                   resetDemo();
                   location.reload();
                 }
               }}
             >
-              Reset
+              Erase
             </Button>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { useData } from '../store/DataContext';
 import { money } from '../lib/format';
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, useToast } from '../components/ui';
 
-const CATEGORIES = ['Certificate', 'Diploma', 'Accounting', 'Skill', 'Coaching', 'Other'];
+const CATEGORIES = ['Certificate', 'Accounting', 'Computer Basics', 'Office', 'Typing', 'Design', 'Programming', 'AI', 'Other'];
 
 function CourseModal({ open, onClose, course }) {
   const { saveCourse, courses } = useData();
@@ -113,9 +113,15 @@ export default function Courses() {
                 </button>
               </div>
               <div className="flex items-center gap-4 px-5 pb-4 text-sm">
-                <span className="text-lg font-semibold tabular text-slate-900">{money(c.fee)}</span>
+                {c.fee ? (
+                  <span className="text-lg font-semibold tabular text-slate-900">{money(c.fee)}</span>
+                ) : (
+                  <button onClick={() => setEditing(c)} className="text-sm font-medium text-amber-700 hover:underline">
+                    Set fee
+                  </button>
+                )}
                 <span className="flex items-center gap-1 text-slate-500">
-                  <Clock className="size-3.5" /> {c.durationMonths} months
+                  <Clock className="size-3.5" /> {c.durationMonths ? `${c.durationMonths} months` : 'Duration —'}
                 </span>
                 <Badge tone="brand" className="ml-auto">
                   {c.category}

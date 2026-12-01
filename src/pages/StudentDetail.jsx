@@ -273,7 +273,7 @@ export default function StudentDetail() {
               <Info icon={BookOpen} label="Course" value={course ? `${course.name} — ${course.fullName}` : s.courseId} />
               <Info icon={Clock} label="Batch timing" value={s.batch} />
               <Info icon={Calendar} label="Admission date" value={fmtDate(s.admissionDate)} />
-              <Info icon={Calendar} label="Duration" value={course ? `${course.durationMonths} months` : '—'} />
+              <Info icon={Calendar} label="Duration" value={course?.durationMonths ? `${course.durationMonths} months` : '—'} />
             </div>
             {s.status === 'Active' && (
               <div className="border-t border-slate-100 px-5 py-3">

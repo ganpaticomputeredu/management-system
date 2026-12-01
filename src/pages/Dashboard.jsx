@@ -256,6 +256,13 @@ export default function Dashboard() {
             </Link>
           }
         />
+        {recent.length === 0 && (
+          <EmptyState
+            icon={IndianRupee}
+            title="No payments yet"
+            text={students.length ? 'Payments you collect will show here.' : 'Start by adding your first student with “New admission”.'}
+          />
+        )}
         <ul className="divide-y divide-slate-100">
           {recent.map((p) => {
             const s = studentById[p.studentId];

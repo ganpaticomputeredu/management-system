@@ -7,11 +7,13 @@ import { feeSummary } from '../lib/fees';
 
 /**
  * Data layer.
- * Today: seeded from /src/data/*.json and kept in localStorage so changes survive a refresh.
- * Later: swap the bodies of these actions for Supabase calls — the pages only use
+ * Today: starts from /src/data/*.json (real course list, no students yet) and is kept in
+ * localStorage so changes survive a refresh.
+ * Later: swap the bodies of these actions for Neon (Postgres) API calls — the pages only use
  * the values and actions exposed by useData(), so nothing else needs to change.
  */
-const STORAGE_KEY = 'gce-data-v1';
+// v2: bumped so browsers that still hold the old demo data start clean.
+const STORAGE_KEY = 'gce-data-v2';
 const DataContext = createContext(null);
 
 const seed = () => ({

@@ -164,7 +164,9 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
                 .filter((c) => c.active || c.id === f.courseId)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} — {money(c.fee)} · {c.durationMonths} mo
+                    {c.name}
+                    {c.fee ? ` — ${money(c.fee)}` : ' — fee not set'}
+                    {c.durationMonths ? ` · ${c.durationMonths} mo` : ''}
                   </option>
                 ))}
             </Select>
