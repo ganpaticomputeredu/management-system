@@ -44,6 +44,9 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
   const [count, setCount] = useState(1);
   const [plan, setPlan] = useState([]);
   const [errors, setErrors] = useState({});
+  // Discount can be entered as a fixed amount (₹) or a percentage of the course fee (%)
+  const [discType, setDiscType] = useState('amount');
+  const [discValue, setDiscValue] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -51,27 +54,43 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
       setF({ ...empty(), ...student });
       setCount(student.installments.length);
       setPlan(student.installments);
+      const type = student.discountType === 'percent' ? 'percent' : 'amount';
+      setDiscType(type);
+      setDiscValue(String(type === 'percent' ? student.discountValue ?? '' : student.discount || ''));
     } else {
       setF(empty());
       setCount(1);
       setPlan([]);
+      setDiscType('amount');
+      setDiscValue('');
     }
     setErrors({});
   }, [open, student]);
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
-  const netFee = Math.max(0, Number(f.totalFee || 0) - Number(f.discount || 0));
+
+  const discountFor = (fee, type, value) => {
+    const v = Math.max(0, Number(value) || 0);
+    return type === 'percent' ? Math.round((Number(fee) || 0) * Math.min(v, 100) / 100) : v;
+  };
+  const discount = discountFor(f.totalFee, discType, discValue);
+  const netFee = Math.max(0, Number(f.totalFee || 0) - discount);
   const planTotal = plan.reduce((s, i) => s + Number(i.amount || 0), 0);
 
   const regenerate = (n = count, fee = netFee, start = f.admissionDate) => {
-    setPlan(buildInstallments(fee, n, start || todayISO(), addMonthsISO));
+    setPlan(fee > 0 ? buildInstallments(fee, n, start || todayISO(), addMonthsISO) : []);
+  };
+
+  // Whenever fee or discount changes, rebuild the installment plan so totals always match
+  const applyFee = ({ totalFee = f.totalFee, type = discType, value = discValue }) => {
+    regenerate(count, Math.max(0, Number(totalFee || 0) - discountFor(totalFee, type, value)));
   };
 
   const onCourse = (e) => {
     const c = courseById[e.target.value];
     const fee = c?.fee || 0;
     setF((p) => ({ ...p, courseId: e.target.value, totalFee: fee }));
-    regenerate(count, fee - Number(f.discount || 0));
+    applyFee({ totalFee: fee });
   };
 
   const recalc = () => regenerate();
@@ -81,6 +100,9 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
     if (!f.name.trim()) e.name = 'Required';
     if (!/^\d{10}$/.test(f.phone)) e.phone = 'Enter a 10-digit mobile number';
     if (!f.courseId) e.courseId = 'Select a course';
+    if (!Number(f.totalFee)) e.totalFee = 'Enter the course fee (or set it in Settings)';
+    if (discType === 'percent' && Number(discValue) > 100) e.discount = 'Percent cannot be more than 100';
+    if (discType === 'amount' && Number(discValue) > Number(f.totalFee)) e.discount = 'Discount cannot be more than the fee';
     if (plan.length === 0) e.plan = 'Create a fee plan';
     else if (planTotal !== netFee) e.plan = `Installments add up to ${money(planTotal)} but net fee is ${money(netFee)}`;
     if (editing && summaries[student.id]?.paid > netFee) e.discount = 'Net fee cannot be less than amount already paid';
@@ -94,7 +116,9 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
       ...f,
       name: f.name.trim(),
       totalFee: Number(f.totalFee),
-      discount: Number(f.discount || 0),
+      discount,
+      discountType: discType,
+      discountValue: Number(discValue) || 0,
       installments: plan.map((i, k) => ({ no: k + 1, dueDate: i.dueDate, amount: Number(i.amount) })),
     };
     if (editing) {
@@ -197,14 +221,76 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
             <span className="grid size-5 place-items-center rounded-full bg-brand-100 text-[11px] font-semibold text-brand-700">3</span>
             <h3 className="text-sm font-semibold text-slate-900">Fee plan</h3>
           </div>
-          <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Course fee (₹)">
-              <Input type="number" value={f.totalFee} onChange={set('totalFee')} className="tabular" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Course fee (₹)" error={errors.totalFee}>
+              <Input
+                type="number"
+                min="0"
+                value={f.totalFee}
+                onChange={(e) => {
+                  setF((p) => ({ ...p, totalFee: e.target.value }));
+                  applyFee({ totalFee: e.target.value });
+                }}
+                className="tabular"
+              />
             </Field>
-            <Field label="Discount (₹)" error={errors.discount}>
-              <Input type="number" value={f.discount} onChange={set('discount')} className="tabular" />
+            <Field
+              label="Discount"
+              error={errors.discount}
+              hint={
+                discount > 0
+                  ? discType === 'percent'
+                    ? `= ${money(discount)} off`
+                    : Number(f.totalFee)
+                      ? `= ${Math.round((discount / Number(f.totalFee)) * 1000) / 10}% off`
+                      : ''
+                  : 'Optional'
+              }
+            >
+              <div className="flex">
+                <div className="flex shrink-0 rounded-l-lg border border-r-0 border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Discount type">
+                  {[
+                    ['amount', '₹'],
+                    ['percent', '%'],
+                  ].map(([t, l]) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        if (t === discType) return;
+                        // convert the current value so the discount stays the same when switching
+                        const fee = Number(f.totalFee) || 0;
+                        const next = !discValue ? '' : t === 'percent' ? (fee ? String(Math.round((discount / fee) * 1000) / 10) : '') : String(discount);
+                        setDiscType(t);
+                        setDiscValue(next);
+                        applyFee({ type: t, value: next });
+                      }}
+                      className={cx(
+                        'w-8 rounded-md text-sm font-semibold transition',
+                        discType === t ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-700',
+                      )}
+                      aria-pressed={discType === t}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                <Input
+                  type="number"
+                  min="0"
+                  max={discType === 'percent' ? 100 : undefined}
+                  step={discType === 'percent' ? '0.5' : '1'}
+                  placeholder={discType === 'percent' ? 'e.g. 10' : 'e.g. 500'}
+                  value={discValue}
+                  onChange={(e) => {
+                    setDiscValue(e.target.value);
+                    applyFee({ value: e.target.value });
+                  }}
+                  className="rounded-l-none tabular"
+                />
+              </div>
             </Field>
-            <Field label="Net payable">
+            <Field label="Net payable" hint={discount > 0 ? `${money(f.totalFee)} − ${money(discount)}` : undefined}>
               <div className="flex h-9 items-center rounded-lg bg-slate-100 px-3 text-sm font-semibold tabular text-slate-900">{money(netFee)}</div>
             </Field>
             <Field label="Installments">
@@ -233,7 +319,7 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
               </Button>
             </div>
             {plan.length === 0 ? (
-              <p className="px-4 py-5 text-center text-sm text-slate-500">Choose a course, then click “Generate plan”.</p>
+              <p className="px-4 py-5 text-center text-sm text-slate-500">Choose a course (or enter the fee) and the plan appears here.</p>
             ) : (
               <div className="divide-y divide-slate-100">
                 {plan.map((inst, k) => (

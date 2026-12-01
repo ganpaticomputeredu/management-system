@@ -110,7 +110,7 @@ export default function StudentDetail() {
             <div className="p-5">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {[
-                  ['Course fee', money(s.totalFee), 'text-slate-900', s.discount ? `− ${money(s.discount)} discount` : 'No discount'],
+                  ['Course fee', money(s.totalFee), 'text-slate-900', s.discount ? `− ${money(s.discount)} discount${s.discountType === 'percent' ? ` (${s.discountValue}%)` : ''}` : 'No discount'],
                   ['Net payable', money(sm.netFee), 'text-slate-900', `${s.installments.length} installment${s.installments.length > 1 ? 's' : ''}`],
                   ['Paid', money(sm.paid), 'text-emerald-600', `${sm.payments.length} payment${sm.payments.length === 1 ? '' : 's'}`],
                   ['Balance', money(sm.balance), sm.overdueAmount ? 'text-red-600' : 'text-slate-900', sm.overdueAmount ? `${money(sm.overdueAmount)} overdue` : sm.balance ? 'On track' : 'Fully paid'],
