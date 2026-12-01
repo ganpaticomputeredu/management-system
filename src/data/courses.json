@@ -1,0 +1,74 @@
+[
+  {
+    "id": "rscit",
+    "name": "RS-CIT",
+    "fullName": "Rajasthan State Certificate in Information Technology",
+    "durationMonths": 3,
+    "fee": 4500,
+    "category": "Certificate",
+    "active": true
+  },
+  {
+    "id": "ccc",
+    "name": "CCC",
+    "fullName": "Course on Computer Concepts (NIELIT)",
+    "durationMonths": 3,
+    "fee": 3500,
+    "category": "Certificate",
+    "active": true
+  },
+  {
+    "id": "tally",
+    "name": "Tally Prime + GST",
+    "fullName": "Tally Prime with GST & Accounting",
+    "durationMonths": 3,
+    "fee": 6000,
+    "category": "Accounting",
+    "active": true
+  },
+  {
+    "id": "dca",
+    "name": "DCA",
+    "fullName": "Diploma in Computer Applications",
+    "durationMonths": 6,
+    "fee": 9000,
+    "category": "Diploma",
+    "active": true
+  },
+  {
+    "id": "adca",
+    "name": "ADCA",
+    "fullName": "Advanced Diploma in Computer Applications",
+    "durationMonths": 12,
+    "fee": 15000,
+    "category": "Diploma",
+    "active": true
+  },
+  {
+    "id": "pgdca",
+    "name": "PGDCA",
+    "fullName": "Post Graduate Diploma in Computer Applications",
+    "durationMonths": 12,
+    "fee": 18000,
+    "category": "Diploma",
+    "active": true
+  },
+  {
+    "id": "typing",
+    "name": "Typing (Hindi/English)",
+    "fullName": "Hindi & English Typing (Krutidev / Mangal)",
+    "durationMonths": 2,
+    "fee": 2500,
+    "category": "Skill",
+    "active": true
+  },
+  {
+    "id": "accounts12",
+    "name": "Accounts Class 12",
+    "fullName": "Class 12 Accountancy Coaching (RBSE/CBSE)",
+    "durationMonths": 10,
+    "fee": 12000,
+    "category": "Coaching",
+    "active": true
+  }
+]
