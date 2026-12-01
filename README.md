@@ -19,7 +19,7 @@ so nothing else is needed. To use Neon locally instead, put `DATABASE_URL=...` i
    This adds `DATABASE_URL` automatically. Tables are created on the first request.
 2. **Login:** Vercel project → **Settings → Environment Variables** (Production):
    - `ADMIN_PASSWORD` – the office password
-   - `SESSION_SECRET` – a long random string (32+ characters)
+   - optional: `SESSION_SECRET` – long random string (otherwise derived from `DATABASE_URL`)
    - optional: `ADMIN_USERNAME` (default `admin`), `ADMIN_NAME` (default `Shailendra Gupta`)
 3. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables take effect.
 

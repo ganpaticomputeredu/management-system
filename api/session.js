@@ -10,7 +10,7 @@ export default route(
   {
     GET: (req, res) => send(res, 200, { user: readSession(req), configured: authConfigured() }),
     POST: async (req, res) => {
-      if (!authConfigured()) throw new HttpError(503, 'Login is not set up yet: add ADMIN_PASSWORD and SESSION_SECRET in Vercel.');
+      if (!authConfigured()) throw new HttpError(503, 'Login is not set up yet: add ADMIN_PASSWORD in Vercel → Settings → Environment Variables, then redeploy.');
       const { username, password } = await readJson(req);
       if (!checkCredentials(username, password)) {
         await wait(700); // slow down password guessing

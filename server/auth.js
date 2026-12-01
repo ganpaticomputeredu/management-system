@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 /**
  * Single-admin login.
  *   ADMIN_PASSWORD  (required) – the office password, set in Vercel → Settings → Environment Variables
- *   SESSION_SECRET  (required) – long random string used to sign the login cookie
+ *   SESSION_SECRET  (optional) – signs the login cookie; derived from DATABASE_URL if not set
  *   ADMIN_USERNAME  (optional, default "admin")
  *   ADMIN_NAME      (optional, default "Shailendra Gupta") – shown in the app
  */
@@ -11,7 +11,13 @@ const COOKIE = 'gce_session';
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
-const secret = () => process.env.SESSION_SECRET || '';
+// SESSION_SECRET is optional: if it isn't set, a signing key is derived from the database
+// connection string (already a server-only secret), so only ADMIN_PASSWORD has to be added.
+const secret = () => {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  const db = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+  return db ? createHmac('sha256', db).update('gce-session-signing-key').digest('hex') : '';
+};
 
 export const authConfigured = () => Boolean(process.env.ADMIN_PASSWORD && secret().length >= 16);
 

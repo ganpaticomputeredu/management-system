@@ -47,7 +47,7 @@ export default function Login() {
             </div>
             {!checking && !configured && (
               <p className="rounded-md bg-[#fff7d6] px-3 py-2 text-xs text-[#a54800]">
-                Login is not set up on the server yet. Add <b>ADMIN_PASSWORD</b> and <b>SESSION_SECRET</b> in Vercel → Settings → Environment Variables, then redeploy.
+                Login is not set up on the server yet. Add <b>ADMIN_PASSWORD</b> in Vercel → Settings → Environment Variables, then redeploy.
               </p>
             )}
             <Field label="Username">
