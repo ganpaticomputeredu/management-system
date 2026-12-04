@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Phone, MessageCircle, Plus, Printer, Trash2, Mail, MapPin, Calendar, Clock, User, BookOpen, CheckCircle2 } from 'lucide-react';
 import { useData } from '../store/DataContext';
 import { fmtDate, money } from '../lib/format';
-import { reminderMessage, whatsappLink } from '../lib/fees';
+import { whatsappLink } from '../lib/fees';
+import RemindButton from '../components/RemindButton';
 import { Avatar, Button, Card, CardHeader, EmptyState, MobileList, ProgressBar, StatusBadge, Td, Th, cx, useToast } from '../components/ui';
 import PaymentModal from '../components/PaymentModal';
 import StudentFormModal from '../components/StudentFormModal';
@@ -89,15 +90,15 @@ export default function StudentDetail() {
                 Call
               </Button>
             </a>
-            <a
-              href={whatsappLink(s.phone, sm.balance > 0 ? reminderMessage(s, sm, institute) : `Namaste ${s.name}, `)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Button variant="secondary" icon={MessageCircle} className="w-full">
-                {sm.balance > 0 ? 'Remind' : 'WhatsApp'}
-              </Button>
-            </a>
+            {sm.balance > 0 ? (
+              <RemindButton student={s} summary={sm} className="w-full" />
+            ) : (
+              <a href={whatsappLink(s.phone, `Namaste ${s.name}, `)} target="_blank" rel="noreferrer">
+                <Button variant="secondary" icon={MessageCircle} className="w-full">
+                  WhatsApp
+                </Button>
+              </a>
+            )}
             <Button variant="secondary" icon={Pencil} onClick={() => setEditOpen(true)}>
               Edit
             </Button>

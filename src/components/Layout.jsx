@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, IndianRupee, BellRing, BookOpen, Settings, LogOut, Menu, X, Search, Plus, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Users, IndianRupee, BellRing, BookOpen, Settings, LogOut, Menu, X, Search, Plus, BarChart3, Bell, ClipboardList, MoreHorizontal, CheckCheck } from 'lucide-react';
 import { useData } from '../store/DataContext';
 import { useAuth } from '../store/AuthContext';
+import { useNotifications } from '../store/NotificationContext';
+import { todayISO } from '../lib/format';
+import { NotificationList } from '../pages/Notifications';
 import { Avatar, Button, cx } from './ui';
 import PaymentModal from './PaymentModal';
 
@@ -11,8 +14,10 @@ const navGroups = [
     label: 'Daily work',
     items: [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { to: '/enquiries', label: 'Enquiries', icon: ClipboardList, badge: 'enquiries' },
       { to: '/fees', label: 'Fee register', icon: IndianRupee },
       { to: '/dues', label: 'Dues & reminders', icon: BellRing, badge: 'dues' },
+      { to: '/notifications', label: 'Notifications', icon: Bell, badge: 'notifications' },
     ],
   },
   {
@@ -38,10 +43,22 @@ export function Logo({ variant = 'full', className }) {
   );
 }
 
+/** Counts used for the menu badges */
+function useBadges() {
+  const { summaries, students, enquiries } = useData();
+  const { unread } = useNotifications();
+  const today = todayISO();
+  return {
+    overdueCount: students.filter((s) => s.status === 'Active' && summaries[s.id]?.feeStatus === 'Overdue').length,
+    followUpsDue: enquiries.filter((e) => (e.status === 'New' || e.status === 'Follow-up') && e.followUpDate && e.followUpDate <= today).length,
+    unread,
+  };
+}
+
 function Sidebar({ onNavigate }) {
-  const { summaries, students, institute } = useData();
+  const { institute } = useData();
   const { user, logout } = useAuth();
-  const overdueCount = students.filter((s) => s.status === 'Active' && summaries[s.id]?.feeStatus === 'Overdue').length;
+  const { overdueCount, followUpsDue, unread } = useBadges();
 
   return (
     <div className="flex h-full flex-col border-r border-slate-200 bg-white">
@@ -77,6 +94,12 @@ function Sidebar({ onNavigate }) {
                       <span className="flex-1">{label}</span>
                       {badge === 'dues' && overdueCount > 0 && (
                         <span className="min-w-5 rounded bg-brand-600 px-1 py-px text-center text-[11px] font-semibold text-white tabular">{overdueCount}</span>
+                      )}
+                      {badge === 'enquiries' && followUpsDue > 0 && (
+                        <span className="min-w-5 rounded bg-saffron-500 px-1 py-px text-center text-[11px] font-semibold text-white tabular">{followUpsDue}</span>
+                      )}
+                      {badge === 'notifications' && unread > 0 && (
+                        <span className="min-w-5 rounded bg-globe-600 px-1 py-px text-center text-[11px] font-semibold text-white tabular">{unread}</span>
                       )}
                     </>
                   )}
@@ -171,6 +194,90 @@ function GlobalSearch() {
   );
 }
 
+/** Bell with unread count. Desktop: drop-down panel. Phone: opens the Notifications page. */
+function NotificationBell() {
+  const { items, unread, markRead } = useNotifications();
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  const go = (n) => {
+    if (!n.read) markRead([n.id]);
+    setOpen(false);
+    navigate(n.url);
+  };
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => (window.innerWidth < 1024 ? navigate('/notifications') : setOpen((o) => !o))}
+        aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+        className="relative grid size-9 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+      >
+        <Bell className="size-5" />
+        {unread > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] font-bold leading-4 text-white tabular">{unread > 99 ? '99+' : unread}</span>}
+      </button>
+      {open && (
+        <div className="anim-pop absolute right-0 top-11 z-40 w-96 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_8px_24px_rgba(9,30,66,0.18)]">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5">
+            <p className="text-sm font-semibold text-slate-900">Notifications</p>
+            {unread > 0 && (
+              <button onClick={() => markRead('all')} className="inline-flex items-center gap-1 text-xs font-medium text-globe-600 hover:underline">
+                <CheckCheck className="size-3.5" /> Mark all read
+              </button>
+            )}
+          </div>
+          <div className="scroll-thin max-h-[420px] overflow-y-auto">
+            <NotificationList items={items.slice(0, 20)} onOpen={go} compact />
+          </div>
+          <button onClick={() => { setOpen(false); navigate('/notifications'); }} className="block w-full border-t border-slate-200 py-2.5 text-center text-xs font-medium text-globe-600 hover:bg-slate-50">
+            See all
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Phone bottom tab bar — like a native app */
+function BottomTabs({ onMore }) {
+  const { overdueCount, followUpsDue } = useBadges();
+  const tabs = [
+    { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
+    { to: '/enquiries', label: 'Enquiry', icon: ClipboardList, count: followUpsDue },
+    { to: '/students', label: 'Students', icon: Users },
+    { to: '/dues', label: 'Dues', icon: BellRing, count: overdueCount },
+  ];
+  return (
+    <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="grid grid-cols-5">
+        {tabs.map(({ to, label, icon: Icon, end, count }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[11px] font-medium', isActive ? 'text-brand-700' : 'text-slate-500')}>
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b bg-brand-600" />}
+                <span className="relative">
+                  <Icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
+                  {count > 0 && <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{count > 99 ? '99+' : count}</span>}
+                </span>
+                {label}
+              </>
+            )}
+          </NavLink>
+        ))}
+        <button onClick={onMore} className="flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[11px] font-medium text-slate-500">
+          <MoreHorizontal className="size-[22px]" strokeWidth={1.8} />
+          More
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
@@ -199,27 +306,31 @@ export default function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:gap-3 sm:px-6">
-          <button onClick={() => setMobileOpen(true)} className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu">
-            <Menu className="size-5" />
-          </button>
-          <Logo variant="mark" className="size-8 lg:hidden" />
-          <GlobalSearch />
-          <div className="ml-auto flex items-center gap-2">
-            <Button icon={Plus} onClick={() => setPayOpen(true)} className="max-sm:hidden">
-              Receive fee
-            </Button>
-            <Button icon={IndianRupee} size="sm" onClick={() => setPayOpen(true)} className="h-9 sm:hidden" aria-label="Receive fee">
-              Fee
-            </Button>
+        <header className="no-print sticky top-0 z-20 border-b border-slate-200 bg-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-6">
+            <button onClick={() => setMobileOpen(true)} className="hidden rounded-md p-2 text-slate-600 hover:bg-slate-100 md:block lg:hidden" aria-label="Open menu">
+              <Menu className="size-5" />
+            </button>
+            <Logo variant="mark" className="size-8 lg:hidden" />
+            <GlobalSearch />
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <NotificationBell />
+              <Button icon={Plus} onClick={() => setPayOpen(true)} className="max-sm:hidden">
+                Receive fee
+              </Button>
+              <Button icon={IndianRupee} size="sm" onClick={() => setPayOpen(true)} className="h-9 sm:hidden" aria-label="Receive fee">
+                Fee
+              </Button>
+            </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:py-8">
           <Outlet />
         </main>
       </div>
 
+      <BottomTabs onMore={() => setMobileOpen(true)} />
       <PaymentModal open={payOpen} onClose={() => setPayOpen(false)} />
     </div>
   );

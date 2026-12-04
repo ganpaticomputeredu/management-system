@@ -14,6 +14,8 @@ import Courses from './pages/Courses';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Receipt from './pages/Receipt';
+import Enquiries from './pages/Enquiries';
+import Notifications from './pages/Notifications';
 
 function Splash({ text }) {
   return (
@@ -67,6 +69,8 @@ export default function App() {
         <Route path="dues" element={<Dues />} />
         <Route path="courses" element={<Courses />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="enquiries" element={<Enquiries />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

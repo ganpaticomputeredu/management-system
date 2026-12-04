@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { X, CheckCircle2, AlertCircle, Search, SlidersHorizontal } from 'lucide-react';
 import { initials } from '../lib/format';
@@ -87,6 +88,10 @@ export function Badge({ tone = 'gray', dot, children, className }) {
 }
 
 const statusTone = {
+  New: 'blue',
+  'Follow-up': 'amber',
+  Converted: 'green',
+  'Not interested': 'gray',
   Paid: 'green',
   Partial: 'amber',
   'Partial · Overdue': 'red',
@@ -149,7 +154,8 @@ export function Modal({ open, onClose, title, subtitle, children, footer, width 
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  // Rendered at the end of <body> so no page animation or sticky bar can sit on top of it
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div className="anim-fade absolute inset-0 bg-slate-900/50" onClick={onClose} />
       <div className={cx('max-sm:anim-sheet sm:anim-pop relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-[0_8px_32px_rgba(9,30,66,0.25)] sm:rounded-xl', width)}>
@@ -163,9 +169,14 @@ export function Modal({ open, onClose, title, subtitle, children, footer, width 
           </button>
         </div>
         <div className="scroll-thin overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-3.5 rounded-b-2xl">{footer}</div>}
+        {footer && (
+          <div className="flex justify-end gap-2 rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-6 py-3.5" style={{ paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" }}>
+            {footer}
+          </div>
+        )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -36,7 +36,7 @@ function Section({ step, title, children }) {
 }
 
 /** Add / edit a student, including their fee installment plan. */
-export default function StudentFormModal({ open, onClose, student, onSaved }) {
+export default function StudentFormModal({ open, onClose, student, onSaved, prefill }) {
   const { courses, courseById, addStudent, updateStudent, summaries } = useData();
   const toast = useToast();
   const editing = Boolean(student);
@@ -58,14 +58,17 @@ export default function StudentFormModal({ open, onClose, student, onSaved }) {
       setDiscType(type);
       setDiscValue(String(type === 'percent' ? student.discountValue ?? '' : student.discount || ''));
     } else {
-      setF(empty());
+      // prefill comes from an enquiry being converted into an admission
+      const c = prefill?.courseId ? courses.find((x) => x.id === prefill.courseId) : null;
+      const base = { ...empty(), ...(prefill || {}), totalFee: c?.fee || 0 };
+      setF(base);
+      setPlan(c?.fee ? buildInstallments(c.fee, 1, base.admissionDate, addMonthsISO) : []);
       setCount(1);
-      setPlan([]);
       setDiscType('amount');
       setDiscValue('');
     }
     setErrors({});
-  }, [open, student]);
+  }, [open, student]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
 

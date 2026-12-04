@@ -105,3 +105,60 @@ export function cleanInstitute(input) {
   if (out.name === '') bad('Institute name is required');
   return out;
 }
+
+/* ---------- Enquiries ---------- */
+export const ENQUIRY_STATUSES = ['New', 'Follow-up', 'Converted', 'Not interested'];
+export const ENQUIRY_SOURCES = ['Walk-in', 'Phone call', 'Reference', 'Social media', 'Website', 'Other'];
+
+export function cleanEnquiry(input) {
+  const b = obj(input);
+  const e = {
+    name: str(b.name, 100),
+    phone: str(b.phone, 10),
+    courseId: str(b.courseId, 60),
+    source: ENQUIRY_SOURCES.includes(b.source) ? b.source : 'Walk-in',
+    notes: str(b.notes, 1000),
+    enquiryDate: str(b.enquiryDate, 10),
+    followUpDate: b.followUpDate ? str(b.followUpDate, 10) : '',
+    status: ENQUIRY_STATUSES.includes(b.status) ? b.status : 'New',
+  };
+  if (!e.name) bad('Name is required');
+  if (!/^\d{10}$/.test(e.phone)) bad('Mobile number must be 10 digits');
+  if (!isDate(e.enquiryDate)) bad('Enquiry date is invalid');
+  if (e.followUpDate && !isDate(e.followUpDate)) bad('Follow-up date is invalid');
+  return e;
+}
+
+/** A follow-up entry: what happened on the call/visit, and when to call next. */
+export function cleanFollowUp(input) {
+  const b = obj(input);
+  const f = {
+    note: str(b.note, 500),
+    outcome: ['Called', 'Visited', 'WhatsApp', 'No answer'].includes(b.outcome) ? b.outcome : 'Called',
+    status: ENQUIRY_STATUSES.includes(b.status) ? b.status : 'Follow-up',
+    followUpDate: b.followUpDate ? str(b.followUpDate, 10) : '',
+  };
+  if (f.followUpDate && !isDate(f.followUpDate)) bad('Next follow-up date is invalid');
+  return f;
+}
+
+/* ---------- Phone notifications (Web Push) ----------
+ * The server will make HTTP requests to the subscription endpoint, so only the
+ * official browser push services are accepted (prevents SSRF to internal hosts). */
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /^updates\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /^web\.push\.apple\.com$/, /\.push\.apple\.com$/];
+export function cleanSubscription(input) {
+  const b = obj(input);
+  const keys = obj(b.keys);
+  const endpoint = str(b.endpoint, 1000);
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    bad('Invalid push subscription');
+  }
+  if (url.protocol !== 'https:' || url.port || !PUSH_HOSTS.some((re) => re.test(url.hostname))) bad('Push service not allowed');
+  const p256dh = str(keys.p256dh, 200);
+  const auth = str(keys.auth, 100);
+  if (!/^[A-Za-z0-9_-]{40,}$/.test(p256dh) || !/^[A-Za-z0-9_-]{10,}$/.test(auth)) bad('Invalid push subscription keys');
+  return { endpoint, p256dh, auth, device: str(b.device, 120) };
+}

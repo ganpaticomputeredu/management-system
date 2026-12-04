@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, MessageCircle, Phone, Search } from 'lucide-react';
+import { BellRing, Phone, Search } from 'lucide-react';
 import { useData } from '../store/DataContext';
 import { daysBetween, fmtDate, fmtShortDate, money, todayISO } from '../lib/format';
-import { reminderMessage, whatsappLink } from '../lib/fees';
+import RemindButton from '../components/RemindButton';
 import { Avatar, Badge, Button, Card, EmptyState, Input, MobileList, PageHeader, StatusBadge, Td, Th, cx } from '../components/ui';
 import PaymentModal from '../components/PaymentModal';
 
@@ -49,15 +49,7 @@ export default function Dues() {
       <a href={`tel:${s.phone}`} aria-label="Call" className="grid size-9 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 md:size-8 md:border-0">
         <Phone className="size-4" />
       </a>
-      <a
-        href={whatsappLink(s.phone, reminderMessage(s, sm, institute))}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="WhatsApp reminder"
-        className="grid size-9 place-items-center rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 md:size-8 md:border-0"
-      >
-        <MessageCircle className="size-4" />
-      </a>
+      <RemindButton student={s} summary={sm} variant="icon" />
     </>
   );
 

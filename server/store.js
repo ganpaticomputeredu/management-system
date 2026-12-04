@@ -1,3 +1,4 @@
+import { importEnquiries } from './office.js';
 import { query, STUDENT_COLS, PAYMENT_COLS, COURSE_COLS, toStudent, toPayment, toCourse } from './db.js';
 import { HttpError } from './http.js';
 import { cleanCourse, cleanInstitute, cleanPayment, cleanStudent } from './validate.js';
@@ -204,5 +205,6 @@ export async function importAll(body, { mode } = {}) {
   // keep new numbers after the imported ones
   await query(`select setval('student_no', greatest(1001, coalesce((select max(substring(id from '[0-9]+')::int) from students), 1000) + 1), false)`);
   await query(`select setval('payment_no', greatest(1, coalesce((select max(substring(id from '[0-9]+')::int) from payments), 0) + 1), false)`);
-  return { students: cleanStudents.length, payments: cleanPayments.length, courses: cleanCourses.length };
+  const enquiries = await importEnquiries(body.enquiries, { replace });
+  return { students: cleanStudents.length, payments: cleanPayments.length, courses: cleanCourses.length, enquiries };
 }

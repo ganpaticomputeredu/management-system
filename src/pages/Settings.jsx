@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Database, Download, Save, UploadCloud } from 'lucide-react';
 import { LEGACY_KEY, readLegacyData, useData } from '../store/DataContext';
 import { Button, Card, CardHeader, Field, Input, PageHeader, cx, useToast } from '../components/ui';
+import AppSetup from '../components/AppSetup';
 
 /** Edit every course's fee (rate) and duration in one place. Existing students keep the fee they were admitted at. */
 function CourseRates() {
@@ -191,6 +192,8 @@ export default function Settings() {
   return (
     <div className="animate-in max-w-3xl space-y-6">
       <PageHeader title="Settings" subtitle="Course rates and institute details used on receipts and reminders" />
+
+      <AppSetup />
 
       <CourseRates />
 

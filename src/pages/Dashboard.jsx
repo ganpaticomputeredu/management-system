@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, ArrowDownRight, IndianRupee, AlertTriangle, UserPlus, Plus, MessageCircle, CalendarClock } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ArrowDownRight, IndianRupee, AlertTriangle, UserPlus, Plus, CalendarClock, PhoneCall } from 'lucide-react';
 import { useData } from '../store/DataContext';
 import { useAuth } from '../store/AuthContext';
 import { money, fmtShortDate, todayISO, daysBetween } from '../lib/format';
-import { reminderMessage, whatsappLink } from '../lib/fees';
+import RemindButton from '../components/RemindButton';
+import FollowUpsCard from '../components/FollowUpsCard';
 import { Avatar, Button, Card, CardHeader, CountUp, EmptyState, StatusBadge, cx } from '../components/ui';
 import { ColumnChart, Donut } from '../components/Charts';
 import PaymentModal from '../components/PaymentModal';
@@ -191,9 +192,7 @@ export default function Dashboard() {
                       </p>
                     </Link>
                     <span className="text-sm font-semibold tabular text-brand-600">{money(sm.overdueAmount)}</span>
-                    <a href={whatsappLink(s.phone, reminderMessage(s, sm, institute))} target="_blank" rel="noreferrer" title="Send WhatsApp reminder" className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50">
-                      <MessageCircle className="size-4" />
-                    </a>
+                    <RemindButton student={s} summary={sm} variant="icon" />
                     <Button size="sm" variant="secondary" className="max-sm:hidden" onClick={() => setPayFor(s.id)}>
                       Collect
                     </Button>
@@ -232,6 +231,8 @@ export default function Dashboard() {
           )}
         </Card>
       </div>
+
+      <FollowUpsCard />
 
       <Card>
         <CardHeader

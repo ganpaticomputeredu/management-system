@@ -73,6 +73,53 @@ const SCHEMA = [
      at timestamptz not null default now()
    )`,
   `create index if not exists login_attempts_ip_at_idx on login_attempts(ip, at)`,
+  `create sequence if not exists enquiry_no start 1001`,
+  `create table if not exists enquiries (
+     id text primary key,
+     name text not null,
+     phone text not null,
+     course_id text references courses(id) on delete set null,
+     source text not null default 'Walk-in',
+     notes text not null default '',
+     enquiry_date date not null,
+     follow_up_date date,
+     status text not null default 'New',
+     student_id text references students(id) on delete set null,
+     history jsonb not null default '[]',
+     created_at timestamptz not null default now(),
+     updated_at timestamptz not null default now()
+   )`,
+  `create index if not exists enquiries_follow_idx on enquiries(status, follow_up_date)`,
+  `create table if not exists reminders (
+     id serial primary key,
+     student_id text not null references students(id) on delete cascade,
+     installment_no int not null,
+     channel text not null default 'WhatsApp',
+     sent_at timestamptz not null default now()
+   )`,
+  `create index if not exists reminders_student_idx on reminders(student_id)`,
+  `create table if not exists notifications (
+     id serial primary key,
+     key text not null unique,
+     kind text not null,
+     title text not null,
+     body text not null default '',
+     url text not null default '/',
+     created_at timestamptz not null default now(),
+     read_at timestamptz,
+     pushed_at timestamptz
+   )`,
+  `create table if not exists push_subscriptions (
+     endpoint text primary key,
+     p256dh text not null,
+     auth text not null,
+     device text not null default '',
+     created_at timestamptz not null default now()
+   )`,
+  `create table if not exists app_meta (
+     key text primary key,
+     value text not null
+   )`,
   `create sequence if not exists student_no start 1001`,
   `create sequence if not exists payment_no start 1`,
 ];
@@ -136,6 +183,23 @@ export const toPayment = (r) => ({
   date: r.date,
   mode: r.mode,
   note: r.note,
+});
+
+export const ENQUIRY_COLS = `id, name, phone, course_id, source, notes, enquiry_date::text as enquiry_date,
+  follow_up_date::text as follow_up_date, status, student_id, history`;
+
+export const toEnquiry = (r) => ({
+  id: r.id,
+  name: r.name,
+  phone: r.phone,
+  courseId: r.course_id || '',
+  source: r.source,
+  notes: r.notes,
+  enquiryDate: r.enquiry_date,
+  followUpDate: r.follow_up_date || '',
+  status: r.status,
+  studentId: r.student_id || '',
+  history: typeof r.history === 'string' ? JSON.parse(r.history) : r.history,
 });
 
 export const toCourse = (r) => ({
